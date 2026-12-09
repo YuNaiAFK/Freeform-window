@@ -40,7 +40,8 @@
     <string name="ui_hide_sidebar">"隱藏側邊按鈕"</string>
     <string name="ui_install">"安裝 "</string>
     <string name="ui_invalid_app_or_window_size">"無法辨識 App 或小窗尺寸"</string>
-    <string name="ui_maximize_or_restore">"最大化或還原"</string>
+    <string name="ui_open_fullscreen">切換至全螢幕</string>
+    <string name="ui_could_not_open_fullscreen">無法切換至全螢幕，請再試一次。</string>
     <string name="ui_minimize">"最小化"</string>
     <string name="ui_no_independent_display_was_created">"系統未建立獨立顯示"</string>
     <string name="ui_no_matching_apps">"找不到符合的 App"</string>

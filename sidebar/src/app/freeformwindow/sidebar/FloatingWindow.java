@@ -29,6 +29,7 @@ final class FloatingWindow {
         void resize(int request, int width, int height, int dpi);
         void touch(int request, int action, float x, float y, long down, long time);
         void outside(int request, int revision);
+        void openFullscreen(int request);
         void closed(int request);
         void error(String message);
         Rect screen();
@@ -42,7 +43,7 @@ final class FloatingWindow {
     private int requestId;
     private boolean displayReady, presented;
     private Surface surface;
-    private Rect frame, previous;
+    private Rect frame;
     private String target;
     private boolean minimized, suppressed, closing;
     private boolean touchDown;
@@ -106,7 +107,7 @@ final class FloatingWindow {
         grip.setOnTouchListener(gesture(0));
         row.addView(grip, new LinearLayout.LayoutParams(0, -1, 1));
         button(row,"−",context.getString(R.string.ui_minimize),this::minimize);
-        button(row,"□",context.getString(R.string.ui_maximize_or_restore),this::maximize);
+        button(row,"□",context.getString(R.string.ui_open_fullscreen),this::openFullscreen);
         button(row,"×",context.getString(R.string.ui_close_window),this::close);
         FrameLayout.LayoutParams bar = new FrameLayout.LayoutParams(-1, title);
         bar.leftMargin = edge; bar.rightMargin = edge;
@@ -188,7 +189,7 @@ final class FloatingWindow {
         cancelTouch();
         releaseDisplay();
         if (root.isAttachedToWindow()) wm.removeViewImmediate(root);
-        root = null; content = null; appSurface = null; params = null; frame = null; previous = null;
+        root = null; content = null; appSurface = null; params = null; frame = null;
         minimized = false; suppressed = false; translucent = false; closing = false;
     }
 
@@ -253,12 +254,8 @@ final class FloatingWindow {
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, params);
     }
 
-    void maximize() {
-        if (!exists()) return;
-        if (previous == null) { previous = new Rect(frame); frame = workspace(); }
-        else { frame = previous; previous = null; }
-        updateLayout();
-        settleDisplay();
+    private void openFullscreen() {
+        if (displayReady && presented) host.openFullscreen(id());
     }
 
     boolean isOffscreen() {
@@ -274,7 +271,6 @@ final class FloatingWindow {
         int left = Math.max(safe.left, Math.min(frame.left, safe.right - w));
         int top = Math.max(safe.top, Math.min(frame.top, safe.bottom - h));
         frame = new Rect(left, top, left + w, top + h);
-        previous = null;
         updateLayout();
         settleDisplay();
     }
@@ -289,7 +285,6 @@ final class FloatingWindow {
         int col = slot % columns, row = slot / columns;
         int gap = dp(12);
         cancelGesture();
-        previous = null;
         frame.set(safe.left + safe.width() * col / columns + gap,
                 safe.top + safe.height() * row / rows + title + gap,
                 safe.left + safe.width() * (col + 1) / columns - gap,
@@ -386,7 +381,6 @@ final class FloatingWindow {
             @Override public void update(int[] bounds, WindowDrag.Phase phase) {
                 if (root == null) return;
                 frame = rectangle(bounds);
-                if (phase != WindowDrag.Phase.CANCEL) previous = null;
                 updateLayout();
                 if (phase == WindowDrag.Phase.RELEASE) settleDisplay();
             }

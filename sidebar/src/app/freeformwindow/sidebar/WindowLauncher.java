@@ -164,6 +164,33 @@ public final class WindowLauncher extends ILauncher.Stub {
         }
     }
 
+    @Override public synchronized boolean openFullscreen(int request) {
+        Session session = authorizedSession(request);
+        if (session == null) return false;
+        long identity = Binder.clearCallingIdentity();
+        try {
+            // 沿用小窗的同一個工作，不重新發送 App 的啟動 Intent。
+            ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(0);
+            ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(options, 1);
+            if (!session.tasks.startRecent(session.taskId, options)) return false;
+            java.lang.reflect.Method windowingMode = TaskInfo.class.getMethod("getWindowingMode");
+            for (int i = 0; i < 5; i++) {
+                for (TaskInfo task : session.tasks.physicalTasks()) {
+                    if (task.taskId == session.taskId && session.tasks.displayId.getInt(task) == 0
+                            && (Integer) windowingMode.invoke(task) == 1) return true;
+                }
+                if (i < 4) Thread.sleep(60);
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ex) {
+            Log.w("FreeformWindow", "Could not move window to fullscreen", ex);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+        return false;
+    }
+
     @Override public synchronized boolean shouldCloseForPhysicalLaunch(int request) {
         Session session = authorizedSession(request);
         if (session == null) return false;
@@ -313,9 +340,12 @@ public final class WindowLauncher extends ILauncher.Stub {
         }
 
         boolean startRecent(int taskId, int display) throws Exception {
-            Bundle options = ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle();
+            return startRecent(taskId, ActivityOptions.makeBasic().setLaunchDisplayId(display));
+        }
+
+        boolean startRecent(int taskId, ActivityOptions options) throws Exception {
             int result = (Integer) serviceType.getMethod("startActivityFromRecents", int.class, Bundle.class)
-                    .invoke(service, taskId, options);
+                    .invoke(service, taskId, options.toBundle());
             return result >= 0;
         }
 

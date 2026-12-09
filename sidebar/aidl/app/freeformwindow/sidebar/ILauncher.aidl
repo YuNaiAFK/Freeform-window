@@ -9,5 +9,6 @@ interface ILauncher {
     oneway void resizeVirtual(int request, int width, int height, int dpi) = 8;
     boolean shouldCloseForPhysicalLaunch(int request) = 9;
     int imeEditingRequest() = 10;
+    boolean openFullscreen(int request) = 11;
     void destroy() = 16777114;
 }

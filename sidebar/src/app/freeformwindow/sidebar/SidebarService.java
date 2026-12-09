@@ -50,6 +50,7 @@ public final class SidebarService extends Service {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WindowManager wm;
     private final Map<String, FloatingWindow> windows = new LinkedHashMap<>();
+    private final Set<Integer> openingFullscreen = new LinkedHashSet<>();
     private final Set<Integer> watched = new LinkedHashSet<>();
     private final Map<Integer, Integer> outsideChecks = new HashMap<>();
     private final Runnable checkOutside = this::checkOutside;
@@ -115,7 +116,7 @@ public final class SidebarService extends Service {
         super.onCreate();
         wm = getSystemService(WindowManager.class);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, WindowLauncher.class))
-                .processNameSuffix("window").daemon(false).version(21);
+                .processNameSuffix("window").daemon(false).version(22);
         Shizuku.addBinderDeadListener(serviceDead);
     }
 
@@ -139,6 +140,23 @@ public final class SidebarService extends Service {
                 main.removeCallbacks(checkOutside);
                 // 同一個點擊可能同時落在多個小窗外，只查一次鍵盤輸入對象。
                 main.postDelayed(checkOutside, 90);
+            }
+            @Override public void openFullscreen(int id) {
+                ILauncher remote = launcher;
+                if (remote == null || !openingFullscreen.add(id)) return;
+                worker.execute(() -> {
+                    boolean moved;
+                    try { moved = remote.openFullscreen(id); }
+                    catch (RemoteException ex) { moved = false; }
+                    final boolean success = moved;
+                    main.post(() -> {
+                        openingFullscreen.remove(id);
+                        FloatingWindow window = findWindow(id);
+                        if (closed || window == null) return;
+                        if (success) window.close();
+                        else note(getString(R.string.ui_could_not_open_fullscreen));
+                    });
+                });
             }
             @Override public void closed(int id) {
                 watched.remove(id);

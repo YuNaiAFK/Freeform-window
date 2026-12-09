@@ -40,7 +40,8 @@
     <string name="ui_hide_sidebar">"Hide sidebar"</string>
     <string name="ui_install">"Install "</string>
     <string name="ui_invalid_app_or_window_size">"Invalid app or window size"</string>
-    <string name="ui_maximize_or_restore">"Maximize or restore"</string>
+    <string name="ui_open_fullscreen">Open fullscreen</string>
+    <string name="ui_could_not_open_fullscreen">Could not open fullscreen. Try again.</string>
     <string name="ui_minimize">"Minimize"</string>
     <string name="ui_no_independent_display_was_created">"No independent display was created"</string>
     <string name="ui_no_matching_apps">"No matching apps"</string>
