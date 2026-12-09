@@ -153,7 +153,10 @@ public final class SidebarService extends Service {
                         openingFullscreen.remove(id);
                         FloatingWindow window = findWindow(id);
                         if (closed || window == null) return;
-                        if (success) window.close();
+                        if (success) {
+                            window.close();
+                            refreshPhysicalInputFocus();
+                        }
                         else note(getString(R.string.ui_could_not_open_fullscreen));
                     });
                 });
@@ -206,6 +209,46 @@ public final class SidebarService extends Service {
         }
         return new Rect(0, 0, getResources().getDisplayMetrics().widthPixels,
                 getResources().getDisplayMetrics().heightPixels);
+    }
+
+    // 跨顯示器移動時，App 的視窗 token 可能維持不變。讓實體螢幕先經過一次
+    // 正常的焦點失去／取得流程，避免輸入法繼續使用已移除的虛擬顯示器。
+    private View inputFocusBridge;
+
+    private void refreshPhysicalInputFocus() {
+        removeInputFocusBridge();
+        View bridge = new View(this) {
+            @Override public void onWindowFocusChanged(boolean focused) {
+                super.onWindowFocusChanged(focused);
+                if (focused) postOnAnimation(() -> {
+                    if (inputFocusBridge == this) removeInputFocusBridge();
+                });
+            }
+        };
+        bridge.setFocusableInTouchMode(true);
+        bridge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(1, 1,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN;
+        params.setTitle("Freeform window input focus");
+        inputFocusBridge = bridge;
+        try {
+            wm.addView(bridge, params);
+            bridge.requestFocus();
+            bridge.postDelayed(() -> {
+                if (inputFocusBridge == bridge) removeInputFocusBridge();
+            }, 300);
+        } catch (RuntimeException ex) {
+            removeInputFocusBridge();
+        }
+    }
+
+    private void removeInputFocusBridge() {
+        View bridge = inputFocusBridge;
+        inputFocusBridge = null;
+        if (bridge != null && bridge.isAttachedToWindow()) wm.removeViewImmediate(bridge);
     }
 
     private void createPanel() {
@@ -589,6 +632,7 @@ public final class SidebarService extends Service {
     @Override public void onDestroy() {
         closed = true;
         main.removeCallbacksAndMessages(null);
+        removeInputFocusBridge();
         Shizuku.removeBinderDeadListener(serviceDead);
         closeWindows();
         disconnect();
