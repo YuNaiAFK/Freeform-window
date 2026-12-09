@@ -116,7 +116,7 @@ public final class SidebarService extends Service {
         super.onCreate();
         wm = getSystemService(WindowManager.class);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, WindowLauncher.class))
-                .processNameSuffix("window").daemon(false).version(23);
+                .processNameSuffix("window").daemon(false).version(26);
         Shizuku.addBinderDeadListener(serviceDead);
     }
 
@@ -506,6 +506,9 @@ public final class SidebarService extends Service {
                 if (feedback.isEmpty()) {
                     keepSidebarAboveWindows();
                     window.ready(request.id);
+                    if (Build.VERSION.SDK_INT >= 37 && "google".equalsIgnoreCase(Build.MANUFACTURER)) {
+                        refreshPhysicalInputFocus();
+                    }
                     apps.remember(request.component);
                     if (watched.add(request.id) && watched.size() == 1) {
                         main.removeCallbacks(checkPhysical);

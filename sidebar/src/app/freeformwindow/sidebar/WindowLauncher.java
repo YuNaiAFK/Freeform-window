@@ -106,6 +106,9 @@ public final class WindowLauncher extends ILauncher.Stub {
                     "android.permission.ADD_TRUSTED_DISPLAY", Process.myPid(), Process.myUid())
                     == PackageManager.PERMISSION_GRANTED) {
                 displayFlags |= TRUSTED_DISPLAY;
+                if (Build.VERSION.SDK_INT >= 37 && "google".equalsIgnoreCase(Build.MANUFACTURER)) {
+                    displayFlags |= 1 << 14; // VIRTUAL_DISPLAY_FLAG_OWN_FOCUS
+                }
             }
             session.display = manager.createVirtualDisplay(PRIVATE_DISPLAY_NAME, width, height, dpi,
                     session.output, displayFlags);
