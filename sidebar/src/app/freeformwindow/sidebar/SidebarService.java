@@ -116,7 +116,7 @@ public final class SidebarService extends Service {
         super.onCreate();
         wm = getSystemService(WindowManager.class);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, WindowLauncher.class))
-                .processNameSuffix("window").daemon(false).version(22);
+                .processNameSuffix("window").daemon(false).version(23);
         Shizuku.addBinderDeadListener(serviceDead);
     }
 
@@ -220,9 +220,9 @@ public final class SidebarService extends Service {
         View bridge = new View(this) {
             @Override public void onWindowFocusChanged(boolean focused) {
                 super.onWindowFocusChanged(focused);
-                if (focused) postOnAnimation(() -> {
-                    if (inputFocusBridge == this) removeInputFocusBridge();
-                });
+                if (focused) {
+                    postOnAnimation(() -> { if (inputFocusBridge == this) removeInputFocusBridge(); });
+                }
             }
         };
         bridge.setFocusableInTouchMode(true);
@@ -239,9 +239,9 @@ public final class SidebarService extends Service {
             bridge.requestFocus();
             bridge.postDelayed(() -> {
                 if (inputFocusBridge == bridge) removeInputFocusBridge();
-            }, 300);
+            }, 350);
         } catch (RuntimeException ex) {
-            removeInputFocusBridge();
+            if (inputFocusBridge == bridge) removeInputFocusBridge();
         }
     }
 
@@ -308,6 +308,10 @@ public final class SidebarService extends Service {
             } else {
                 openWindow(component);
             }
+        });
+        apps.onSearchRequested(() -> {
+            position.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            updatePosition();
         });
         apps.onSearchFocusChanged(this::scheduleHide);
         apps.setVisibility(View.GONE);
@@ -389,7 +393,8 @@ public final class SidebarService extends Service {
         tab.setContentDescription(value ? getString(R.string.ui_collapse_app_list) : getString(R.string.ui_open_app_list));
         position.width = dp(value ? 236 : 26);
         position.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                | (value ? WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | (value ? WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH : 0);
         position.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE |
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN;
         updatePosition();

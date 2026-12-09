@@ -27,7 +27,6 @@ public final class WindowLauncher extends ILauncher.Stub {
     // DisplayManager 的系統旗標：移除虛擬顯示時，不把它的工作移到主螢幕。
     private static final int DESTROY_CONTENT_ON_REMOVAL = 1 << 8;
     private static final int TRUSTED_DISPLAY = 1 << 10;
-    private static final int OWN_FOCUS = 1 << 14;
     private static final int FLOATING_LAUNCH_FLAGS =
             Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
     private final Context context;
@@ -107,7 +106,6 @@ public final class WindowLauncher extends ILauncher.Stub {
                     "android.permission.ADD_TRUSTED_DISPLAY", Process.myPid(), Process.myUid())
                     == PackageManager.PERMISSION_GRANTED) {
                 displayFlags |= TRUSTED_DISPLAY;
-                if (Build.VERSION.SDK_INT >= 34) displayFlags |= OWN_FOCUS;
             }
             session.display = manager.createVirtualDisplay(PRIVATE_DISPLAY_NAME, width, height, dpi,
                     session.output, displayFlags);

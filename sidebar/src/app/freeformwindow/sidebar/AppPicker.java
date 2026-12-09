@@ -92,6 +92,19 @@ final class AppPicker extends LinearLayout {
         });
     }
 
+    void onSearchRequested(Runnable activate) {
+        search.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) activate.run();
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) search.postDelayed(() -> {
+                if (!isShown()) return;
+                search.requestFocus();
+                getContext().getSystemService(InputMethodManager.class)
+                        .showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+            }, 80);
+            return false;
+        });
+    }
+
     void onSearchFocusChanged(Runnable callback) {
         search.setOnFocusChangeListener((view, focused) -> callback.run());
     }
@@ -118,7 +131,7 @@ final class AppPicker extends LinearLayout {
 
     void dismissKeyboard() {
         InputMethodManager ime = getContext().getSystemService(InputMethodManager.class);
-        ime.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        if (search.hasFocus()) ime.hideSoftInputFromWindow(search.getWindowToken(), 0);
         search.clearFocus();
         requestFocus();
     }
